@@ -34,8 +34,8 @@ ALLOWED_IMAGES = {
 }
 
 ALLOWED_APK_PACKAGES = {
-    "07": {"postgresql16-client"},
-    "08": {"postgresql16-client"},
+    "07": {"postgresql-client"},
+    "08": {"postgresql-client"},
     "09": {"openssl"},
 }
 

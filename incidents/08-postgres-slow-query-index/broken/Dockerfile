@@ -3,7 +3,7 @@ FROM python:3.12-alpine
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-RUN apk add --no-cache postgresql16-client
+RUN apk add --no-cache postgresql-client
 
 WORKDIR /app
 COPY app/ /app/
