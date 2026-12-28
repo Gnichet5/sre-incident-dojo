@@ -1,0 +1,24 @@
+name: sre-dojo-09
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sre-dojo-09-api
+    environment:
+      - PORT=8080
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: sre-dojo-09-nginx
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:18109:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped

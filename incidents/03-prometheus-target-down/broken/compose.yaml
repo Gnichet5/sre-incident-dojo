@@ -1,0 +1,28 @@
+name: sre-dojo-03
+
+services:
+  orders-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sre-dojo-03-orders-app
+    environment:
+      - PORT=8080
+    ports:
+      - "127.0.0.1:18113:8080"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: sre-dojo-03-prometheus
+    depends_on:
+      - orders-app
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "127.0.0.1:18103:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped

@@ -1,0 +1,12 @@
+groups:
+  - name: orders-api-alerts
+    interval: 2s
+    rules:
+      - alert: OrdersApiDegraded
+        expr: dojo_service_up{job="orders-api"} == 0
+        for: 0s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Orders API availability gauge is 0"
+          description: "Target orders-api reported dojo_service_up == 0"

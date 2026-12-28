@@ -1,0 +1,94 @@
+name: SRE Incident Dojo CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  unit-tests-and-hygiene:
+    name: Unit Tests & Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit test suite (25 tests, zero warnings)
+        run: python -W default -m unittest discover -s tests -v
+
+      - name: Verify CLI catalog output
+        run: python dojo.py list
+
+  live-docker-e2e:
+    name: Live Docker E2E (${{ matrix.shard }})
+    needs: unit-tests-and-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: web-and-containers
+            incidents: "01 02 03 04 05"
+          - shard: rollback-postgres-tls-alerts
+            incidents: "06 07 08 09 10"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Docker and Docker Compose versions
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Run live break-fix E2E validation
+        env:
+          INCIDENTS: ${{ matrix.incidents }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'python dojo.py clean || true' EXIT
+
+          for id in ${INCIDENTS}; do
+            echo "========================================================================"
+            echo "=== [E2E] Incident ${id}: Starting broken stack ==="
+            echo "========================================================================"
+            python dojo.py start "${id}" --fresh
+            sleep 4
+
+            echo "=== [E2E] Incident ${id}: Verifying broken state FAILS ==="
+            if python dojo.py verify "${id}"; then
+              echo "ERROR: incident ${id} passed while broken" >&2
+              exit 1
+            fi
+
+            echo "=== [E2E] Incident ${id}: Applying reference fix ==="
+            python dojo.py apply-fix "${id}" --confirm
+            sleep 4
+
+            echo "=== [E2E] Incident ${id}: Verifying fixed state PASSES ==="
+            python dojo.py verify "${id}"
+
+            echo "=== [E2E] Incident ${id}: Cleaning stack ==="
+            python dojo.py clean "${id}"
+          done

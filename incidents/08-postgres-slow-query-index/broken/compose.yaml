@@ -1,0 +1,38 @@
+name: sre-dojo-08
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sre-dojo-08-db
+    environment:
+      - POSTGRES_USER=audit_app
+      - POSTGRES_PASSWORD=dojo_pg_secret_08
+      - POSTGRES_DB=orders_audit_db
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U audit_app -d orders_audit_db"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sre-dojo-08-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - PORT=8080
+      - PGHOST=db
+      - PGPORT=5432
+      - PGUSER=audit_app
+      - PGPASSWORD=dojo_pg_secret_08
+      - PGDATABASE=orders_audit_db
+    ports:
+      - "127.0.0.1:18108:8080"
+    restart: unless-stopped

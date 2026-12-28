@@ -1,0 +1,9 @@
+.state/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+incidents/*/workspace/

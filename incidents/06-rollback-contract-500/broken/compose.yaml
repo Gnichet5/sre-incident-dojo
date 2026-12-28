@@ -1,0 +1,16 @@
+name: sre-dojo-06
+
+services:
+  orders-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sre-dojo-06-orders-api
+    environment:
+      - PORT=8080
+      - DB_PATH=/tmp/orders_rollback.db
+      - APP_VERSION=v1
+      - ALLOW_EM_SEPARACAO_WRITE=true
+    ports:
+      - "127.0.0.1:18106:8080"
+    restart: unless-stopped
